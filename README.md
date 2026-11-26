@@ -23,12 +23,15 @@ y se imprime.
 ## Grupo de impresión
 
 - Junta etiquetas de distintos productos y tamaños para imprimirlas en las mismas hojas.
-- Entre etiquetas quedan **6 mm** con **marcas de corte** en las esquinas, y **7 mm** de margen en el borde
-  de la hoja (lo que la mayoría de impresoras no imprime más el espacio de las marcas). Se cambian en
-  `IMPRESION` dentro de `src/config/empresa.js`.
+- **Espacio entre etiquetas** (se elige en el grupo y se recuerda): sin separación, 2 mm (por defecto), 4 mm
+  o 6 mm. Con 4 mm o más se imprimen **marcas de corte** en las esquinas; con menos no caben, así que cada
+  etiqueta lleva siempre su **contorno** para guiar el corte. Sin separación, el contorno va al ras del borde y
+  dos etiquetas vecinas **comparten una sola línea de corte**.
+- **Margen de la hoja: 5 mm**, lo mínimo que imprimen la mayoría de impresoras. Se cambia en `IMPRESION`
+  dentro de `src/config/empresa.js`.
 - Las etiquetas se giran 90° cuando así caben más. Se prueban dos formas de acomodarlas (por filas y por
-  espacios libres) y se usa la que gasta menos hojas. Ejemplo: en Carta caben 5 etiquetas de 105 x 74 mm
-  y en Oficio 6.
+  espacios libres) y se usa la que gasta menos hojas. Ejemplo (2 mm entre etiquetas): en Carta caben 5
+  etiquetas de 105 x 74 mm y 6 de 100 x 70 mm; en Oficio, 7 de 105 x 74 mm.
 - Solo se pueden guardar etiquetas sin errores (por ejemplo, un EAN-13 inválido o texto que no cabe).
 - El grupo se guarda en el navegador: no se pierde si se recarga la página, pero es de ese equipo y ese
   navegador. Se guardan los datos de cada etiqueta; los PDF se vuelven a generar al imprimir.
@@ -45,6 +48,21 @@ El programa elige el tamaño más pequeño en el que **todo el texto cabe con le
 En horizontal se prueban dos diseños (pictogramas en columna a la izquierda y texto a la derecha, o todo
 en flujo) y se usa el que deja la letra más grande. El tamaño elegido se muestra debajo de las opciones de
 impresión; también se puede fijar a mano.
+
+## Tamaño personalizado
+
+En **Tamaño → Personalizado** se escriben el **largo** y el **ancho** en mm (de 30 a 400).
+
+- Marcando **«Usar este tamaño en todas las etiquetas»**, todas salen de esa medida **aunque tengan poco
+  texto**: el tamaño se conserva al guardar, al pasar a la siguiente etiqueta y al recargar la página (se
+  guarda en ese navegador). Desmarcándola se vuelve al tamaño automático.
+- Dentro de esa medida todo se sigue acomodando solo: la letra se agranda o se achica, se elige el diseño
+  (pictogramas en columna o en fila) y, con orientación automática, se prueba horizontal y vertical (la
+  etiqueta mide lo mismo, solo gira el contenido).
+- Los **pictogramas** se calculan con la regla de la norma (cada uno cubre al menos 1/15 de la superficie) y
+  nunca quedan por debajo del mínimo de la tabla para la capacidad del envase.
+- Si la medida es menor que la que exige la norma para la capacidad indicada, la app lo marca como error.
+- El margen interno de la etiqueta es de 1,3 a 2 mm para aprovechar el espacio.
 
 ## Contenido de la etiqueta
 

@@ -8,17 +8,18 @@
  */
 const CLAVE = 'etiquetas-sga:grupo:v1';
 
-/** @returns {{items: object[], hoja: string}} */
+/** @returns {{items: object[], hoja: string, separacion: number|null}} */
 export function cargarGrupo() {
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
     if (guardado && Array.isArray(guardado.items)) {
-      return { items: guardado.items, hoja: guardado.hoja || 'carta' };
+      const separacion = Number.isFinite(guardado.separacion) ? guardado.separacion : null;
+      return { items: guardado.items, hoja: guardado.hoja || 'carta', separacion };
     }
   } catch {
     // Sin almacenamiento disponible o datos dañados: se empieza vacío.
   }
-  return { items: [], hoja: 'carta' };
+  return { items: [], hoja: 'carta', separacion: null };
 }
 
 /** @returns {boolean} true si se pudo guardar. */

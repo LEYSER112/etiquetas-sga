@@ -100,7 +100,8 @@ export function escalasTipograficas(anchoMm, altoMm) {
   const s = Math.min(anchoMm, altoMm) / 74;
   return {
     escala: s,
-    margen: Math.min(2.5, Math.max(1.8, 2.5 * s)),
+    // Margen interno mínimo para aprovechar el espacio (el contorno va a 0,5 mm del borde).
+    margen: Math.min(2, Math.max(1.3, 1.5 * s)),
     nombreMax: 11.5 * s,
     nombreMin: Math.max(5.5, 7 * s),
     palabra: Math.max(6.5, 10 * s),
@@ -713,7 +714,7 @@ function disenoColumnas(datos, formato, medidor, opciones, e, esPeligroso) {
  * @param {object} datos  Datos de la etiqueta (ver README).
  * @param {{anchoMm:number, altoMm:number, pictogramaMm:number}} formato
  * @param {Medidor} medidor
- * @param {{borde?: boolean, cuadroLote?: boolean}} [opciones]
+ * @param {{borde?: boolean, cuadroLote?: boolean, contornoAlRas?: boolean}} [opciones]
  */
 export function disenarEtiqueta(datos, formato, medidor, opciones = {}) {
   const { anchoMm, altoMm } = formato;
@@ -731,7 +732,17 @@ export function disenarEtiqueta(datos, formato, medidor, opciones = {}) {
 
   const elementos = [...mejor.elementos];
   if (opciones.borde !== false) {
-    elementos.unshift({ tipo: 'rect', x: 0.5, y: 0.5, ancho: anchoMm - 1, alto: altoMm - 1, grosor: 0.3 });
+    // Normal: 0,5 mm hacia adentro. Al ras: la línea toca el borde, así dos etiquetas
+    // pegadas comparten una sola línea de corte.
+    const r = opciones.contornoAlRas ? 0.15 : 0.5;
+    elementos.unshift({
+      tipo: 'rect',
+      x: r,
+      y: r,
+      ancho: anchoMm - 2 * r,
+      alto: altoMm - 2 * r,
+      grosor: 0.3,
+    });
   }
   return { elementos, avisos: mejor.avisos, tamanoCuerpoPt: mejor.ptCuerpo, desborde: mejor.desborde };
 }

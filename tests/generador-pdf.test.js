@@ -136,3 +136,16 @@ test('el EAN-13 solo aparece si hay un código válido', async () => {
   assert.equal(sinCodigo, 1); // solo la barra negra del título de emergencias
   assert.ok(conCodigo > 20);
 });
+
+test('validación con tamaño personalizado: compara las medidas con el mínimo de la norma', () => {
+  const chico = validarEtiqueta({ ...datosBase, capacidadL: 20, formatoMm: { anchoMm: 100, altoMm: 70 } });
+  assert.ok(chico.some((a) => a.nivel === 'error' && a.mensaje.includes('74 x 105')));
+  const ok = validarEtiqueta({ ...datosBase, capacidadL: 20, formatoMm: { anchoMm: 80, altoMm: 110 } });
+  assert.ok(!ok.some((a) => a.mensaje.includes('la norma exige')));
+});
+
+test('el margen interno es pequeño: el texto empieza a menos de 2 mm del borde', async () => {
+  const { diseno } = await generarPdf(datosBase, obtenerTamano('A7'), { obtenerPictograma });
+  const xMin = Math.min(...diseno.elementos.filter((e) => e.tipo === 'texto').map((e) => e.x));
+  assert.ok(xMin <= 2 && xMin >= 1.2, `x mínimo ${xMin}`);
+});

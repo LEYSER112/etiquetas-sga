@@ -5,7 +5,7 @@ import { acomodarEnHojas } from '../src/core/acomodo-hoja.js';
 import { generarHojasPdf } from '../src/services/generador-pdf.js';
 import { HOJAS, IMPRESION } from '../src/config/empresa.js';
 
-const opciones = { margen: IMPRESION.margenHojaMm, separacion: IMPRESION.separacionMm };
+const opciones = { margen: IMPRESION.margenHojaMm, separacion: IMPRESION.separacionPorDefectoMm };
 const repetir = (n, anchoMm, altoMm) => Array.from({ length: n }, () => ({ anchoMm, altoMm }));
 
 /** Revisa que nada se salga de la hoja ni se monte, con la separación mínima. */
@@ -31,11 +31,11 @@ function verificar(hojas, hoja, { margen, separacion }) {
   }
 }
 
-test('A7 horizontal (105 x 74): 5 por hoja carta y 6 por oficio, mezclando giros', () => {
+test('A7 horizontal (105 x 74): 5 por hoja carta y 7 por oficio, mezclando giros', () => {
   const carta = acomodarEnHojas(repetir(5, 105, 74), HOJAS.carta, opciones);
   assert.equal(carta.length, 1);
   verificar(carta, HOJAS.carta, opciones);
-  const oficio = acomodarEnHojas(repetir(6, 105, 74), HOJAS.oficio, opciones);
+  const oficio = acomodarEnHojas(repetir(7, 105, 74), HOJAS.oficio, opciones);
   assert.equal(oficio.length, 1);
   verificar(oficio, HOJAS.oficio, opciones);
 });
@@ -80,4 +80,12 @@ test('el PDF del grupo tiene el tamaño de la hoja y reparte las copias', async 
   assert.equal(pdf.getPageCount(), 2);
   const { width, height } = pdf.getPage(0).getSize();
   assert.ok(Math.abs(width - 612) < 0.5 && Math.abs(height - 792) < 0.5);
+});
+
+test('sin separación las etiquetas quedan pegadas pero sin montarse', () => {
+  const sinEspacio = { margen: IMPRESION.margenHojaMm, separacion: 0 };
+  const hojas = acomodarEnHojas(repetir(12, 100, 70), HOJAS.carta, sinEspacio);
+  verificar(hojas, HOJAS.carta, sinEspacio);
+  // 100 x 70 en carta (205,9 x 269,4 útiles): 2 columnas x 3 filas = 6 por hoja
+  assert.equal(hojas[0].length, 6);
 });

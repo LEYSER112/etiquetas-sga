@@ -73,6 +73,54 @@ export function indiceTamano(id) {
   return TAMANOS_ETIQUETA.findIndex((t) => t.id === id);
 }
 
+/** Límites para el tamaño personalizado (mm). */
+export const LIMITES_PERSONALIZADO = Object.freeze({ minMm: 30, maxMm: 400 });
+
+/**
+ * Lado del pictograma para una etiqueta de cualquier medida.
+ * Se toma el mayor entre:
+ *  - la regla de la norma "cada pictograma cubre al menos 1/15 de la superficie"
+ *    (para los tamaños de la tabla da 16, 23, 32 y 46 mm, igual que la tabla), y
+ *  - el mínimo de la tabla para la capacidad del envase, si se conoce,
+ * redondeado al medio milímetro y nunca menor de 10 mm.
+ * @param {number} largoMm
+ * @param {number} anchoMm
+ * @param {number|null} [capacidadL]
+ */
+export function pictogramaParaMedidas(largoMm, anchoMm, capacidadL = null) {
+  const porArea = Math.sqrt(largoMm * anchoMm * FRACCION_MIN_PICTOGRAMA);
+  const porCapacidad = tamanoPorCapacidad(capacidadL)?.pictogramaNormaMm ?? 0;
+  // Al medio milímetro hacia arriba (con 0,05 mm de tolerancia para no subir por decimales sueltos).
+  return Math.ceil((Math.max(10, porArea, porCapacidad) - 0.05) * 2) / 2;
+}
+
+/**
+ * Medidas personalizadas válidas o null.
+ * @returns {{largoMm:number, anchoMm:number}|null}  largo ≥ ancho.
+ */
+export function medidasPersonalizadas(largo, ancho) {
+  const a = Number(largo);
+  const b = Number(ancho);
+  const { minMm, maxMm } = LIMITES_PERSONALIZADO;
+  if (![a, b].every((v) => Number.isFinite(v) && v >= minMm && v <= maxMm)) return null;
+  return { largoMm: Math.max(a, b), anchoMm: Math.min(a, b) };
+}
+
+/**
+ * ¿Unas medidas cumplen el mínimo de la norma para la capacidad?
+ * Se compara lado corto con lado corto y largo con largo.
+ * @returns {object|null} El tamaño mínimo que no se cumple, o null si cumple.
+ */
+export function incumpleMinimo(largoMm, anchoMm, capacidadL) {
+  const minimo = tamanoPorCapacidad(capacidadL);
+  if (!minimo) return null;
+  const corto = Math.min(minimo.anchoMm, minimo.altoMm);
+  const largo = Math.max(minimo.anchoMm, minimo.altoMm);
+  return Math.max(largoMm, anchoMm) + 1e-6 >= largo && Math.min(largoMm, anchoMm) + 1e-6 >= corto
+    ? null
+    : minimo;
+}
+
 /**
  * Dimensiones finales según la orientación.
  * @param {{anchoMm:number, altoMm:number}} tamano

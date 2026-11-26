@@ -19,6 +19,8 @@ import { mostrarAvisos } from './ui/avisos.js';
 import { configurarZonaCarga } from './ui/zona-carga.js';
 import { crearVistaPrevia } from './ui/vista-previa.js';
 import { crearPanelGrupo } from './ui/panel-grupo.js';
+import { cargarTamanoFijo, guardarTamanoFijo, borrarTamanoFijo } from './services/tamano-fijo.js';
+import { LIMITES_PERSONALIZADO, medidasPersonalizadas } from './config/tamanos-etiqueta.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -47,6 +49,7 @@ const grupo = crearPanelGrupo(
     vacio: $('grupo-vacio'),
     resumen: $('grupo-resumen'),
     hoja: $('hoja'),
+    separacion: $('separacion'),
     contador: $('grupo-contador'),
   },
   () => {
@@ -66,6 +69,9 @@ reiniciar();
 configurarZonaCarga($('zona-carga'), $('archivo-fds'), cargarFds);
 form.addEventListener('input', programarActualizacion);
 form.addEventListener('change', (evento) => {
+  if (evento.target.name === 'tamano' && evento.target.value === 'personalizado') {
+    completarMedidasPersonalizadas();
+  }
   // El campo del código cambia al instante; la vista previa se actualiza después.
   if (evento.target.name === 'codigoTipo') {
     mostrarCampoCodigo(evento.target.value === 'qr');
@@ -117,13 +123,69 @@ function llenarSelectorTamanos() {
   for (const t of TAMANOS_ETIQUETA) {
     opciones.push(new Option(`${t.anchoMm} x ${t.altoMm} mm · ${t.nombre}`, t.id));
   }
+  opciones.push(new Option('Personalizado', 'personalizado'));
   $('tamano').replaceChildren(...opciones);
+}
+
+// --- Tamaño personalizado -------------------------------------------------
+
+/** Pone en el formulario el tamaño fijo guardado (si hay). */
+function aplicarTamanoFijo() {
+  const fijo = cargarTamanoFijo();
+  if (!fijo) return;
+  form.elements.namedItem('tamano').value = 'personalizado';
+  form.elements.namedItem('largoMm').value = String(fijo.largoMm);
+  form.elements.namedItem('anchoMm').value = String(fijo.anchoMm);
+  form.elements.namedItem('orientacion').value = fijo.orientacion;
+  form.elements.namedItem('tamanoFijo').checked = true;
+}
+
+/**
+ * Al pasar a "Personalizado" con los campos vacíos, se llenan con la medida que
+ * se estaba viendo (o 100 x 70 mm), para que la vista previa no desaparezca.
+ */
+function completarMedidasPersonalizadas() {
+  const largo = form.elements.namedItem('largoMm');
+  const ancho = form.elements.namedItem('anchoMm');
+  if (largo.value.trim() && ancho.value.trim()) return;
+  const f = ultimoPdf?.formato;
+  const medidas = f ? [Math.max(f.anchoMm, f.altoMm), Math.min(f.anchoMm, f.altoMm)] : [100, 70];
+  if (!largo.value.trim()) largo.value = String(medidas[0]);
+  if (!ancho.value.trim()) ancho.value = String(medidas[1]);
+}
+
+/** Marca en rojo el largo o el ancho que falta o se sale del rango. */
+function marcarMedidasInvalidas(datos) {
+  const { minMm, maxMm } = LIMITES_PERSONALIZADO;
+  const valida = (v) => Number.isFinite(v) && v >= minMm && v <= maxMm;
+  const personalizado = datos.tamano === 'personalizado';
+  form.elements
+    .namedItem('largoMm')
+    .setAttribute('aria-invalid', String(personalizado && !valida(datos.largoMm)));
+  form.elements
+    .namedItem('anchoMm')
+    .setAttribute('aria-invalid', String(personalizado && !valida(datos.anchoMm)));
+}
+
+/** Muestra los campos de largo y ancho y guarda o borra el tamaño fijo. */
+function sincronizarTamanoPersonalizado(datos) {
+  const personalizado = datos.tamano === 'personalizado';
+  $('campo-personalizado').hidden = !personalizado;
+  marcarMedidasInvalidas(datos);
+  if (personalizado && datos.tamanoFijo) {
+    const medidas = medidasPersonalizadas(datos.largoMm, datos.anchoMm);
+    if (medidas)
+      guardarTamanoFijo({ largoMm: datos.largoMm, anchoMm: datos.anchoMm, orientacion: datos.orientacion });
+  } else {
+    borrarTamanoFijo();
+  }
 }
 
 function reiniciar() {
   const tipoCodigo = form.elements.namedItem('codigoTipo').value;
   form.reset();
   form.elements.namedItem('codigoTipo').value = tipoCodigo;
+  aplicarTamanoFijo();
   selector.establecer([]);
   avisosAnalisis = [];
   ultimoPdf = null;
@@ -185,6 +247,7 @@ async function actualizar() {
   mostrandoHojas = false;
   const datos = leerFormulario(form, selector.obtener());
   prepararCodigo(datos);
+  sincronizarTamanoPersonalizado(datos);
 
   const sugeridos = pictogramasSugeridos();
   botonSugeridos.hidden = sugeridos.join() === datos.pictogramas.join();
@@ -199,6 +262,15 @@ async function actualizar() {
 
   // Tamaños candidatos: desde el mínimo de la norma, horizontal primero.
   const candidatos = formatosCandidatos(datos);
+  if (!candidatos.length) {
+    ultimoPdf = null;
+    const { minMm, maxMm } = LIMITES_PERSONALIZADO;
+    const mensaje = `Escribe el largo y el ancho de la etiqueta (entre ${minMm} y ${maxMm} mm) para ver la vista previa.`;
+    vista.limpiar(mensaje);
+    $('tamano-elegido').textContent = mensaje;
+    $('tamano-elegido').dataset.tipo = 'error';
+    return;
+  }
   try {
     const { bytes, avisos, formato } = await generarPdf(datos, candidatos, {
       borde: datos.borde,
@@ -208,6 +280,8 @@ async function actualizar() {
     if (id !== generacion) return; // llegó una versión más reciente
 
     datos.tamanoId = formato.id;
+    datos.formatoMm =
+      formato.id === 'Personalizado' ? { anchoMm: formato.anchoMm, altoMm: formato.altoMm } : null;
     mostrarTamanoElegido(formato, datos);
     vista.mostrar(bytes, formato);
     const avisoCapacidad = datos.capacidadL
@@ -272,8 +346,12 @@ function prepararCodigo(datos) {
 
 function mostrarTamanoElegido(formato, datos) {
   const automatico = datos.tamano === 'auto' || datos.orientacion === 'auto';
-  const texto = `${formato.anchoMm} x ${formato.altoMm} mm (${formato.id}, ${formato.orientacion})`;
-  $('tamano-elegido').textContent = automatico ? `Tamaño elegido: ${texto}.` : `Tamaño: ${texto}.`;
+  const nombre = formato.id === 'Personalizado' ? 'personalizado' : formato.id;
+  const texto = `${formato.anchoMm} x ${formato.altoMm} mm (${nombre}, ${formato.orientacion})`;
+  const fijo =
+    datos.tamano === 'personalizado' && datos.tamanoFijo ? ' Se usará en todas las etiquetas.' : '';
+  $('tamano-elegido').textContent = (automatico ? `Tamaño elegido: ${texto}.` : `Tamaño: ${texto}.`) + fijo;
+  $('tamano-elegido').dataset.tipo = '';
 }
 
 function descargar() {
@@ -338,14 +416,14 @@ async function guardarEnGrupoSinBloqueo() {
 
 /** Genera el PDF con las hojas del grupo y lo muestra en la vista previa. */
 async function verHojas() {
-  const { items, hoja } = grupo.obtener();
+  const { items, hoja, separacion } = grupo.obtener();
   if (!items.length) {
     grupo.mostrarResumen('El grupo está vacío. Guarda al menos una etiqueta.');
     return null;
   }
   grupo.mostrarResumen('Acomodando etiquetas…');
   try {
-    const pdf = await generarHojasPdf(items, { hoja, obtenerPictograma });
+    const pdf = await generarHojasPdf(items, { hoja, separacionMm: separacion, obtenerPictograma });
     generacion += 1; // invalida una vista previa de etiqueta que esté en camino
     mostrandoHojas = true;
     vista.mostrar(pdf.bytes, pdf.papel);

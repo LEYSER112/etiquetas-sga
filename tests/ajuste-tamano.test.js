@@ -73,3 +73,43 @@ test('texto largo: sube de tamaño hasta que todo cabe', () => {
   assert.equal(diseno.desborde, false);
   assert.ok(diseno.tamanoCuerpoPt >= 5);
 });
+
+test('personalizado: siempre la misma medida; la orientación solo gira el contenido', () => {
+  const c = formatosCandidatos({ capacidadL: 20, tamano: 'personalizado', largoMm: 70, anchoMm: 100 });
+  assert.deepEqual(
+    c.map((f) => [f.id, f.orientacion, f.anchoMm, f.altoMm]),
+    [
+      ['Personalizado', 'horizontal', 100, 70],
+      ['Personalizado', 'vertical', 70, 100],
+    ],
+  );
+  // Pictograma: el mayor entre 1/15 del área (21,6 → 22 mm) y el mínimo para 20 L (23 mm)
+  assert.equal(c[0].pictogramaMm, 23);
+  assert.equal(
+    formatosCandidatos({ capacidadL: null, tamano: 'personalizado', largoMm: 100, anchoMm: 70 })[0]
+      .pictogramaMm,
+    22,
+  );
+  assert.equal(
+    formatosCandidatos({ tamano: 'personalizado', largoMm: 100, anchoMm: 70, orientacion: 'vertical' })
+      .length,
+    1,
+  );
+});
+
+test('personalizado inválido no da candidatos', () => {
+  assert.deepEqual(formatosCandidatos({ tamano: 'personalizado', largoMm: 10, anchoMm: 70 }), []);
+  assert.deepEqual(formatosCandidatos({ tamano: 'personalizado', largoMm: null, anchoMm: 70 }), []);
+});
+
+test('personalizado con poco texto conserva la medida (no se achica)', () => {
+  const candidatos = formatosCandidatos({
+    capacidadL: 1,
+    tamano: 'personalizado',
+    largoMm: 120,
+    anchoMm: 80,
+  });
+  const { formato, diseno } = elegirFormato(datos(['H315'], ['P280'], ['GHS07']), candidatos, medidor);
+  assert.deepEqual([formato.anchoMm, formato.altoMm], [120, 80]);
+  assert.equal(diseno.desborde, false);
+});

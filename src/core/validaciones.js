@@ -4,7 +4,7 @@
  */
 import { pictogramasDesdeH, palabraDesdeH } from './reglas-sga.js';
 import { pictogramaPorCodigo } from '../data/pictogramas.js';
-import { tamanoPorCapacidad, indiceTamano } from '../config/tamanos-etiqueta.js';
+import { tamanoPorCapacidad, indiceTamano, incumpleMinimo } from '../config/tamanos-etiqueta.js';
 import { validarEan13 } from './ean13.js';
 import { validarQr } from './qr.js';
 
@@ -80,8 +80,12 @@ export function validarEtiqueta(datos) {
     }
   }
 
-  const minimo = tamanoPorCapacidad(datos.capacidadL);
-  if (minimo && indiceTamano(datos.tamanoId) < indiceTamano(minimo.id)) {
+  // Tamaño personalizado: se comparan las medidas; tamaños de la tabla: el orden A8 < A7 < A6 < A5.
+  const minimo = datos.formatoMm
+    ? incumpleMinimo(datos.formatoMm.anchoMm, datos.formatoMm.altoMm, datos.capacidadL)
+    : tamanoPorCapacidad(datos.capacidadL);
+  const menor = datos.formatoMm ? Boolean(minimo) : indiceTamano(datos.tamanoId) < indiceTamano(minimo?.id);
+  if (minimo && menor) {
     avisos.push({
       nivel: 'error',
       mensaje: `Para ${datos.capacidadL} L la norma exige mínimo ${minimo.anchoMm} x ${minimo.altoMm} mm (${minimo.id}).`,

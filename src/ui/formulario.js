@@ -26,11 +26,19 @@ export function leerFormulario(form, pictogramas) {
     fechaFabricacion: valor(form, 'fechaFabricacion'),
     fechaVencimiento: valor(form, 'fechaVencimiento'),
     tamano: valor(form, 'tamano') || 'auto',
+    largoMm: numero(valor(form, 'largoMm')),
+    anchoMm: numero(valor(form, 'anchoMm')),
+    tamanoFijo: form.elements.namedItem('tamanoFijo')?.checked ?? false,
     orientacion: valor(form, 'orientacion') || 'auto',
     copias: Number.parseInt(valor(form, 'copias'), 10) || 1,
     borde: form.elements.namedItem('borde')?.checked ?? true,
     cuadroLote: form.elements.namedItem('cuadroLote')?.checked ?? true,
   };
+}
+
+function numero(texto) {
+  const n = Number.parseFloat(String(texto).replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
 }
 
 /**

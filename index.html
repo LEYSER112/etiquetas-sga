@@ -191,6 +191,42 @@
                 <input id="copias" name="copias" type="number" min="1" max="500" value="1" />
               </div>
             </div>
+            <div id="campo-personalizado" class="personalizado" hidden>
+              <div class="fila">
+                <div class="campo">
+                  <label for="largo">Largo (mm)</label>
+                  <input
+                    id="largo"
+                    name="largoMm"
+                    type="number"
+                    min="30"
+                    max="400"
+                    step="0.5"
+                    inputmode="decimal"
+                  />
+                </div>
+                <div class="campo">
+                  <label for="ancho">Ancho (mm)</label>
+                  <input
+                    id="ancho"
+                    name="anchoMm"
+                    type="number"
+                    min="30"
+                    max="400"
+                    step="0.5"
+                    inputmode="decimal"
+                  />
+                </div>
+              </div>
+              <label class="casilla">
+                <input id="tamano-fijo" name="tamanoFijo" type="checkbox" />
+                Usar este tamaño en todas las etiquetas
+              </label>
+              <small id="ayuda-personalizado" class="ayuda">
+                Todas salen de esta medida aunque tengan poco texto; la letra y la distribución se ajustan
+                solas.
+              </small>
+            </div>
             <label class="casilla">
               <input id="borde" name="borde" type="checkbox" checked />
               Imprimir contorno de corte
@@ -221,10 +257,20 @@
             marcas de corte entre cada una.
           </p>
           <ul id="grupo-lista" class="grupo__lista"></ul>
-          <div class="campo">
-            <label for="hoja">Hoja</label>
-            <select id="hoja" name="hoja"></select>
+          <div class="fila">
+            <div class="campo">
+              <label for="hoja">Hoja</label>
+              <select id="hoja" name="hoja"></select>
+            </div>
+            <div class="campo">
+              <label for="separacion">Espacio entre etiquetas</label>
+              <select id="separacion" name="separacion"></select>
+            </div>
           </div>
+          <small class="ayuda grupo__ayuda">
+            Margen de la hoja: 5 mm. Con menos de 4 mm entre etiquetas se imprime siempre el contorno para
+            guiar el corte.
+          </small>
           <p id="grupo-resumen" class="estado" role="status" aria-live="polite"></p>
           <div class="acciones">
             <button id="grupo-ver" type="button" class="boton">Ver hojas</button>

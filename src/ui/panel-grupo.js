@@ -2,17 +2,26 @@
  * Panel "Grupo de impresión": etiquetas guardadas para imprimir juntas, las
  * copias de cada una y la hoja en la que se van a imprimir.
  */
-import { HOJAS } from '../config/empresa.js';
+import { HOJAS, IMPRESION } from '../config/empresa.js';
 import { cargarGrupo, guardarGrupo } from '../services/almacen-grupo.js';
 
 /**
  * @param {{lista: HTMLElement, vacio: HTMLElement, resumen: HTMLElement, hoja: HTMLSelectElement,
- *          contador: HTMLElement}} nodos
+ *          separacion: HTMLSelectElement, contador: HTMLElement}} nodos
  * @param {() => void} alCambiar  Se llama cada vez que cambia el lote o la hoja.
  */
 export function crearPanelGrupo(nodos, alCambiar) {
-  let { items, hoja } = cargarGrupo();
+  let { items, hoja, separacion } = cargarGrupo();
   let persistente = true;
+  const permitidas = IMPRESION.separaciones.map((o) => o.mm);
+  if (!permitidas.includes(separacion)) separacion = IMPRESION.separacionPorDefectoMm;
+
+  nodos.separacion.replaceChildren(...IMPRESION.separaciones.map((o) => new Option(o.nombre, String(o.mm))));
+  nodos.separacion.value = String(separacion);
+  nodos.separacion.addEventListener('change', () => {
+    separacion = Number(nodos.separacion.value);
+    cambio();
+  });
 
   nodos.hoja.replaceChildren(
     ...Object.entries(HOJAS).map(([id, h]) => new Option(`${h.nombre} (${h.detalle})`, id)),
@@ -24,7 +33,7 @@ export function crearPanelGrupo(nodos, alCambiar) {
   });
 
   function cambio() {
-    persistente = guardarGrupo({ items, hoja });
+    persistente = guardarGrupo({ items, hoja, separacion });
     pintar();
     alCambiar();
   }
@@ -52,7 +61,7 @@ export function crearPanelGrupo(nodos, alCambiar) {
     const detalle = document.createElement('span');
     detalle.textContent = [
       item.codigoInterno,
-      `${item.formato.anchoMm} x ${item.formato.altoMm} mm (${item.formato.id})`,
+      `${item.formato.anchoMm} x ${item.formato.altoMm} mm (${item.formato.id === 'Personalizado' ? 'personalizado' : item.formato.id})`,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -109,7 +118,7 @@ export function crearPanelGrupo(nodos, alCambiar) {
       items = [];
       cambio();
     },
-    obtener: () => ({ items: items.map((it) => ({ ...it })), hoja }),
+    obtener: () => ({ items: items.map((it) => ({ ...it })), hoja, separacion }),
     mostrarResumen(texto) {
       nodos.resumen.textContent = texto;
     },

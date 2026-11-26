@@ -27,16 +27,23 @@ export const HOJAS = Object.freeze({
 });
 
 /**
- * Medidas de impresión del lote (mm).
- * - margenHojaMm: zona que la mayoría de impresoras no imprime (~4 mm) más el
- *   espacio para las marcas de corte de las etiquetas del borde.
- * - separacionMm: espacio entre etiquetas; las marcas de corte de dos etiquetas
- *   vecinas llegan hasta la mitad, sin montarse.
- * - marcaCorte: distancia de la marca a la etiqueta y largo de la marca.
+ * Medidas de impresión del grupo (mm).
+ * - margenHojaMm: lo mínimo que la mayoría de impresoras puede imprimir hacia el borde.
+ * - separaciones: opciones de espacio entre etiquetas. Con menos de
+ *   `separacionConMarcas` no caben marcas de corte: se imprime siempre el contorno
+ *   de cada etiqueta para guiar el corte.
+ * - marcaCorte: distancia de la marca a la etiqueta y largo máximo de la marca.
  */
 export const IMPRESION = Object.freeze({
-  margenHojaMm: 7,
-  separacionMm: 6,
-  marcaCorte: Object.freeze({ distanciaMm: 1, largoMm: 2 }),
+  margenHojaMm: 5,
+  separacionPorDefectoMm: 2,
+  separaciones: Object.freeze([
+    Object.freeze({ mm: 0, nombre: 'Sin separación (comparten la línea de corte)' }),
+    Object.freeze({ mm: 2, nombre: '2 mm' }),
+    Object.freeze({ mm: 4, nombre: '4 mm, con marcas de corte' }),
+    Object.freeze({ mm: 6, nombre: '6 mm, con marcas de corte' }),
+  ]),
+  separacionConMarcas: 4,
+  marcaCorte: Object.freeze({ distanciaMm: 0.8, largoMm: 2 }),
   dpiPictogramas: 600,
 });

@@ -29,7 +29,7 @@ const BLANCO = rgb(1, 1, 1);
  * @param {OpcionesPdf} opciones
  */
 export async function generarPdf(datos, formatos, opciones) {
-  const { copias = 1, borde = true, cuadroLote = true, obtenerPictograma } = opciones;
+  const { copias = 1, borde = true, cuadroLote = true, contornoAlRas = false, obtenerPictograma } = opciones;
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Etiqueta SGA - ${datos.nombreProducto || 'producto'}`);
@@ -47,7 +47,7 @@ export async function generarPdf(datos, formatos, opciones) {
   };
 
   const candidatos = Array.isArray(formatos) ? formatos : [formatos];
-  const { formato, diseno } = elegirFormato(datos, candidatos, medidor, { borde, cuadroLote });
+  const { formato, diseno } = elegirFormato(datos, candidatos, medidor, { borde, cuadroLote, contornoAlRas });
 
   const imagenes = new Map();
   for (const codigo of datos.pictogramas) {
@@ -86,9 +86,15 @@ export async function generarPdf(datos, formatos, opciones) {
  * @param {{hoja?: string, obtenerPictograma: OpcionesPdf['obtenerPictograma']}} opciones
  * @returns {Promise<{bytes: Uint8Array, hojas: number, etiquetas: number, papel: object}>}
  */
-export async function generarHojasPdf(etiquetas, { hoja = 'carta', obtenerPictograma }) {
+export async function generarHojasPdf(
+  etiquetas,
+  { hoja = 'carta', separacionMm = IMPRESION.separacionPorDefectoMm, obtenerPictograma },
+) {
   if (!etiquetas.length) throw new Error('No hay etiquetas en el grupo.');
   const papel = HOJAS[hoja] ?? HOJAS.carta;
+  const separacion = Math.max(0, Number(separacionMm) || 0);
+  // Sin espacio para marcas de corte, el contorno de cada etiqueta es la guía.
+  const conMarcas = separacion >= IMPRESION.separacionConMarcas;
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Etiquetas SGA - ${etiquetas.length} producto(s)`);
@@ -100,7 +106,8 @@ export async function generarHojasPdf(etiquetas, { hoja = 'carta', obtenerPictog
   const piezas = [];
   for (const etiqueta of etiquetas) {
     const { bytes, formato } = await generarPdf(etiqueta.datos, etiqueta.formato, {
-      borde: etiqueta.borde ?? true,
+      borde: conMarcas ? (etiqueta.borde ?? true) : true,
+      contornoAlRas: separacion === 0,
       cuadroLote: etiqueta.cuadroLote ?? true,
       obtenerPictograma,
     });
@@ -113,7 +120,7 @@ export async function generarHojasPdf(etiquetas, { hoja = 'carta', obtenerPictog
 
   const hojas = acomodarEnHojas(piezas, papel, {
     margen: IMPRESION.margenHojaMm,
-    separacion: IMPRESION.separacionMm,
+    separacion,
   });
 
   for (const ubicaciones of hojas) {
@@ -138,11 +145,18 @@ export async function generarHojasPdf(etiquetas, { hoja = 'carta', obtenerPictog
           height: mmAPt(u.alto),
         });
       }
-      dibujarMarcasCorte(pagina, u.x, u.y, u.ancho, u.alto);
+      if (conMarcas) dibujarMarcasCorte(pagina, u.x, u.y, u.ancho, u.alto, separacion);
     }
   }
 
-  return { bytes: await pdf.save(), hojas: hojas.length, etiquetas: piezas.length, papel, acomodo: hojas };
+  return {
+    bytes: await pdf.save(),
+    hojas: hojas.length,
+    etiquetas: piezas.length,
+    papel,
+    separacion,
+    acomodo: hojas,
+  };
 }
 
 /** Dibuja los elementos del diseño con origen (mm) en la esquina superior izquierda. */
@@ -211,9 +225,12 @@ function dibujarElementos(pagina, elementos, origenX, origenY, fuentes, imagenes
 }
 
 /** Marcas de corte en las esquinas, por fuera de la etiqueta. */
-function dibujarMarcasCorte(pagina, x, y, ancho, alto) {
+function dibujarMarcasCorte(pagina, x, y, ancho, alto, espacio) {
   const altoPagina = pagina.getHeight();
-  const { largoMm: largo, distanciaMm: separacion } = IMPRESION.marcaCorte;
+  const { largoMm, distanciaMm: separacion } = IMPRESION.marcaCorte;
+  // Las marcas de dos etiquetas vecinas llegan como mucho a la mitad del espacio.
+  const largo = Math.min(largoMm, espacio / 2 - separacion);
+  if (largo <= 0.3) return;
   const gris = rgb(0.45, 0.45, 0.45);
   const linea = (x1, y1, x2, y2) =>
     pagina.drawLine({

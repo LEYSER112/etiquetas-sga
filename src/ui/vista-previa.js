@@ -6,6 +6,7 @@
  * @param {{marco: HTMLElement, iframe: HTMLIFrameElement, vacia: HTMLElement, cota: HTMLElement}} nodos
  */
 export function crearVistaPrevia({ marco, iframe, vacia, cota }) {
+  const textoInicial = vacia.textContent.trim();
   let urlActual = null;
   let medidas = null;
   const pliego = marco.parentElement;
@@ -53,9 +54,12 @@ export function crearVistaPrevia({ marco, iframe, vacia, cota }) {
       medidas = pagina;
       requestAnimationFrame(ubicarCotas);
     },
-    limpiar() {
+    /** @param {string} [mensaje]  Texto en lugar de la etiqueta (por defecto, el inicial). */
+    limpiar(mensaje) {
       iframe.removeAttribute('src');
       iframe.hidden = true;
+      vacia.textContent = mensaje || textoInicial;
+      vacia.dataset.tipo = mensaje ? 'aviso' : '';
       vacia.hidden = false;
       medidas = null;
       ubicarCotas();

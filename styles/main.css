@@ -176,6 +176,28 @@ fieldset.campo {
 .fila--imprimir {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5.5rem;
 }
+.personalizado {
+  margin: -0.2rem 0 0.8rem;
+  padding: 0.75rem 0.9rem 0.6rem;
+  border-left: 3px solid var(--rojo-sga);
+  background: var(--fondo);
+  border-radius: 0 4px 4px 0;
+}
+.personalizado .campo {
+  margin-bottom: 0.5rem;
+}
+.personalizado .ayuda {
+  display: block;
+  margin-top: 0.25rem;
+}
+.vista__vacia[data-tipo='aviso'] {
+  color: var(--rojo-sga-oscuro);
+  font-weight: 500;
+}
+.personalizado input[aria-invalid='true'] {
+  border-color: var(--rojo-sga);
+  box-shadow: inset 0 0 0 1px var(--rojo-sga);
+}
 .fila--codigo {
   grid-template-columns: minmax(7rem, 0.35fr) minmax(0, 1fr);
 }
@@ -570,6 +592,10 @@ textarea:focus {
   color: #fff;
   font-size: 0.85rem;
   text-align: center;
+}
+.grupo__ayuda {
+  display: block;
+  margin: -0.4rem 0 0.8rem;
 }
 .grupo__lista {
   list-style: none;
